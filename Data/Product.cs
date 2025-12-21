@@ -10,9 +10,9 @@ public class Product
     public required SubCategory SubCategory {get; set;}
     public required string Name {get; set;}
     public required string Description {get; set;}
-    public float Weight {get; set;}
-    public double Price {get; set;}
-    public int Stock {get; set;}
+    public required float Weight {get; set;}
+    public required double Price {get; set;}
+    public required int Stock {get; set;}
     public DateTime CreatedDate {get; set;}
     public DateTime UpdatedDate {get; set;}
 }

@@ -1,0 +1,1 @@
+insert into "Suppliers" ("Id", "Name", "City", "State", "Country", "Address", "PostalCode", "Phone", "Email", "Website") values (1, 'AMD', 'idk', 'idk', 'idk', 'idk', '12', 231, 'kavitormorsch@gmail.com', 'https://www.amd.com/en.html');

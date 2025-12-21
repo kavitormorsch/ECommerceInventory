@@ -1,0 +1,35 @@
+﻿services:
+  backend:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    depends_on: [postgres]
+    environment:
+      - ConnectionStrings__DefaultConnection=${CONNECTION_STRING}
+      - ASPNETCORE_ENVIRONMENT=Development
+    ports:
+      - "8000:8000"
+    entrypoint:
+      bash -c "./efbundle --connection ${CONNECTION_STRING}
+      echo ' ';
+      cat meu_token.txt;
+      echo ' ';
+      dotnet ECommerceInventory.dll;"
+
+  postgres:
+    image: "postgres:18.1"
+    hostname: "postgres"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PW}
+      - POSTGRES_DB=${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql-scripts:/home/scripts
+    post_start:
+      - command: psql -U admin -w -f /home/scripts/Categories.sql -d EcommerceInventory
+      - command: psql -U admin -w -f /home/scripts/SubCategories.sql -d EcommerceInventory
+      - command: psql -U admin -w -f /home/scripts/Suppliers.sql -d EcommerceInventory
+        
+    

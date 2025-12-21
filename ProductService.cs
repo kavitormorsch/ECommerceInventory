@@ -11,11 +11,12 @@ public class ProductService
     {
         _context = context;
     }
-    
+
     public async Task<List<Program.ProductViewModel>> ListProducts()
     {
         return await _context.Products.Select(p => new Program.ProductViewModel
         {
+            ID = p.Id,
             Name = p.Name,
             Price = p.Price,
             Supplier = p.Supplier.Name,
@@ -28,12 +29,14 @@ public class ProductService
         } ).ToListAsync();
     }
     
+    
     public async Task<Program.ProductViewModel>? GetProduct(int id)
     {
         try
         {
             return await _context.Products.Where(p => id == p.Id).Select(p => new Program.ProductViewModel
             {
+                ID = p.Id,
                 Name = p.Name,
                 Price = p.Price,
                 Supplier = p.Supplier.Name,

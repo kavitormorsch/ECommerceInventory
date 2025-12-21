@@ -16,7 +16,7 @@ public class ProductService
     {
         return await _context.Products.Select(p => new Program.ProductViewModel
         {
-            ID = p.Id,
+            Id = p.Id,
             Name = p.Name,
             Price = p.Price,
             Supplier = p.Supplier.Name,
@@ -36,7 +36,7 @@ public class ProductService
         {
             return await _context.Products.Where(p => id == p.Id).Select(p => new Program.ProductViewModel
             {
-                ID = p.Id,
+                Id = p.Id,
                 Name = p.Name,
                 Price = p.Price,
                 Supplier = p.Supplier.Name,
@@ -81,7 +81,7 @@ public class ProductService
         return product.Id;
     }
 
-    public async Task<Product> UpdateProduct(Program.UpdateProductCommand cmd)
+    public async Task<Product> UpdateProduct(Program.ProductViewModel cmd)
     {
         var product = await _context.Products.FindAsync(cmd.Id);
         if (product is null)
@@ -92,7 +92,7 @@ public class ProductService
         return product;
     }
 
-    private void UpdateProduct(Product p, Program.UpdateProductCommand cmd)
+    private void UpdateProduct(Product p, Program.ProductViewModel cmd)
     {
         p.Name = cmd.Name;
         p.Price = cmd.Price;

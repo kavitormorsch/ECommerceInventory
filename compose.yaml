@@ -30,6 +30,5 @@
     post_start:
       - command: psql -U admin -w -f /home/scripts/Categories.sql -d EcommerceInventory
       - command: psql -U admin -w -f /home/scripts/SubCategories.sql -d EcommerceInventory
-      - command: psql -U admin -w -f /home/scripts/Suppliers.sql -d EcommerceInventory
         
     

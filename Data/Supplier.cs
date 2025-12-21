@@ -2,14 +2,14 @@ namespace ECommerceInventory.Data;
 
 public class Supplier
 {
-    public int Id { get; init; }
-    public string Name { get; init; }
-    public string City { get; init; }
-    public string State { get; init; }
-    public string Country { get; init; }
-    public string Address { get; init; }
-    public string PostalCode { get; init; }
-    public int Phone { get; init; }
-    public string Email { get; init; }
-    public string Website { get; init; }
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string City { get; set; }
+    public string State { get; set; }
+    public string Country { get; set; }
+    public string Address { get; set; }
+    public string PostalCode { get; set; }
+    public int Phone { get; set; }
+    public string Email { get; set; }
+    public string Website { get; set; }
 }

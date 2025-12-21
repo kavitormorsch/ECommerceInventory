@@ -25,7 +25,7 @@ public class Program
             {
                 Title = "BigShop Inventory", 
                 Version = "v1",
-                Description = "API for interacting with the BigShop's product database. Deletion endpoint requires you to be authorized as an admin. Token is:" 
+                Description = "API for interacting with the BigShop's product database. Deletion endpoint requires you to be authorized as an admin. Token is in the terminal where you ran docker." 
             });
             swaggerOptions.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
             {
@@ -55,6 +55,7 @@ public class Program
                 .RequireClaim("scope", "basic_permissions"));
         
         builder.Services.AddScoped<ProductService>();
+        builder.Services.AddScoped<SupplierService>();
         
         var app = builder.Build();
 
@@ -65,10 +66,8 @@ public class Program
             options.SupportedSubmitMethods(SubmitMethod.Get, SubmitMethod.Post, SubmitMethod.Put, SubmitMethod.Patch, SubmitMethod.Delete);
         });
         
-        app.UseHttpsRedirection();
-
         var productRoute = app.MapGroup("product");
-        
+        var supplierRoute = app.MapGroup("supplier");
         
         productRoute.MapGet("get",
                 [ProducesResponseType(typeof(ProductViewModel[]), StatusCodes.Status200OK)]
@@ -94,7 +93,7 @@ public class Program
         })
         .WithTags("Product")
         .WithName("get-product")
-        .WithSummary("Fetches all the products in the database.");
+        .WithSummary("Fetches a product at the specified ID in the database.");
         
         productRoute.MapPost("/add/", 
                 [ProducesResponseType(typeof(ProductViewModel), StatusCodes.Status201Created)]
@@ -113,7 +112,7 @@ public class Program
                 [ProducesResponseType(typeof(ProductViewModel), StatusCodes.Status200OK)]
                 [ProducesResponseType(StatusCodes.Status404NotFound)]
                 [ProducesResponseType(StatusCodes.Status400BadRequest)]
-                async (UpdateProductCommand cmd, ProductService service) =>
+                async (ProductViewModel cmd, ProductService service) =>
         {
             try
             {
@@ -148,7 +147,83 @@ public class Program
             .WithDescription("Requires admin permissions to make this request.")
             .RequireAuthorization("admin_privileges");
 
-        Console.WriteLine(ipAddress);
+        supplierRoute.MapGet("get",
+            [ProducesResponseType(typeof(SupplierViewModel), StatusCodes.Status200OK)]
+            [ProducesResponseType(StatusCodes.Status404NotFound)]
+            async (SupplierService service) =>
+            {
+                var suppliers =  await service.ListSuppliers();
+                return Results.Ok(suppliers);
+            })
+            .WithTags("Supplier")
+            .WithSummary("Fetches all the suppliers in the database.");
+        
+        supplierRoute.MapGet("/get/{id:int}", 
+                [ProducesResponseType(typeof(SupplierViewModel), StatusCodes.Status200OK)]
+                [ProducesResponseType(StatusCodes.Status404NotFound)]
+                (int id, SupplierService service) =>
+                {
+                    var supplier =  service.GetSupplier(id).Result;
+                    return supplier != null
+                        ? Results.Ok(supplier)
+                        : Results.NotFound();
+                })
+            .WithTags("Supplier")
+            .WithName("get-supplier")
+            .WithSummary("Fetches a supplier at the specified ID in the database.");
+        
+        supplierRoute.MapPost("/add/", 
+                [ProducesResponseType(typeof(SupplierViewModel), StatusCodes.Status201Created)]
+                [ProducesResponseType(StatusCodes.Status404NotFound)]
+                async (CreateSupplierCommand cmd, SupplierService service) =>
+                {
+                    var supplierId = await service.AddSupplier(cmd);
+
+                    return Results.CreatedAtRoute("get-supplier", new{ id = supplierId}, $"The product was successfully created with the ID: {supplierId}");
+                })
+            .WithTags("Supplier")
+            .WithSummary("Adds a supplier to the database.")
+            .RequireAuthorization("user_privileges");
+        
+        supplierRoute.MapPatch("/update/", 
+                [ProducesResponseType(typeof(SupplierViewModel), StatusCodes.Status200OK)]
+                [ProducesResponseType(StatusCodes.Status404NotFound)]
+                [ProducesResponseType(StatusCodes.Status400BadRequest)]
+                async (SupplierViewModel cmd, SupplierService service) =>
+                {
+                    try
+                    {
+                        var supplier = await service.UpdateSupplier(cmd);
+                        return Results.Ok(supplier);
+                    }catch (Exception e)
+                    {
+                        return Results.BadRequest("Wrong input");
+                    }
+                })
+            .WithTags("Supplier")
+            .WithSummary("Updates a product's fields on the provided ID.")
+            .RequireAuthorization("user_privileges");
+        
+        supplierRoute.MapDelete("/delete/{id:int}", 
+                [ProducesResponseType(StatusCodes.Status200OK)]
+                [ProducesResponseType(StatusCodes.Status404NotFound)]
+                [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+                async (int id, SupplierService service) =>
+                {
+                    try
+                    {
+                        await service.DeleteSupplier(id);
+                        return Results.Ok();
+                    }catch (Exception e)
+                    {
+                        return Results.NotFound();
+                    }
+                })
+            .WithTags("Supplier")
+            .WithSummary("Deletes a supplier matching the provided ID.")
+            .WithDescription("Requires admin permissions to make this request.")
+            .RequireAuthorization("admin_privileges");
+        
         
         app.Run();
     }
@@ -163,22 +238,11 @@ public class Program
         public double Price {get; set;}
         public int Stock {get; set;}
     }
-    public record UpdateProductCommand
-    {
-        public required int Id {get; set;}
-        public required string Supplier {get; set; }
-        public required string SubCategory { get; set; }
-        public required string Name {get; set;}
-        public required string Description {get; set;}
-        public float Weight {get; set;}
-        public double Price {get; set;}
-        public int Stock {get; set;}
-    }
-
+    
 
     public record ProductViewModel
     {
-        public int ID { get; set; }
+        public int Id { get; set; }
         public required string Supplier {get; set; }
         public required string Category {get; set; }
         public required string SubCategory { get; set; }
@@ -187,6 +251,33 @@ public class Program
         public float Weight {get; set;}
         public double Price {get; set;}
         public int Stock {get; set;}
+    }
+    
+    public class CreateSupplierCommand
+    {
+        public string Name { get; init; }
+        public string City { get; init; }
+        public string State { get; init; }
+        public string Country { get; init; }
+        public string Address { get; init; }
+        public string PostalCode { get; init; }
+        public int Phone { get; init; }
+        public string Email { get; init; }
+        public string Website { get; init; }
+    }
+    
+    public class SupplierViewModel
+    {
+        public int Id { get; init; }
+        public string Name { get; init; }
+        public string City { get; init; }
+        public string State { get; init; }
+        public string Country { get; init; }
+        public string Address { get; init; }
+        public string PostalCode { get; init; }
+        public int Phone { get; init; }
+        public string Email { get; init; }
+        public string Website { get; init; }
     }
     
 }

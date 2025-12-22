@@ -14,19 +14,20 @@ public class ProductService
 
     public async Task<List<Program.ProductViewModel>> ListProducts()
     {
-        return await _context.Products.Select(p => new Program.ProductViewModel
-        {
-            Id = p.Id,
-            Name = p.Name,
-            Price = p.Price,
-            Supplier = p.Supplier.Name,
-            SubCategory = p.SubCategory.Name,
-            Category = p.SubCategory.Category.name,
-            Description = p.Description,
-            Stock = p.Stock,
-            Weight = p.Weight
-            
-        } ).ToListAsync();
+        return await _context.Products
+            .Select(p => new Program.ProductViewModel()
+                {
+                    Id = p.Id,
+                    Name = p.Name,
+                    Price = p.Price,
+                    Supplier = p.Supplier.Name,
+                    SubCategory = p.SubCategory.Name,
+                    Category = p.SubCategory.Category.name,
+                    Description = p.Description,
+                    Stock = p.Stock,
+                    Weight = p.Weight
+                })
+            .ToListAsync();
     }
     
     
@@ -34,19 +35,21 @@ public class ProductService
     {
         try
         {
-            return await _context.Products.Where(p => id == p.Id).Select(p => new Program.ProductViewModel
-            {
-                Id = p.Id,
-                Name = p.Name,
-                Price = p.Price,
-                Supplier = p.Supplier.Name,
-                SubCategory = p.SubCategory.Name,
-                Category = p.SubCategory.Category.name,
-                Description = p.Description,
-                Stock = p.Stock,
-                Weight = p.Weight
-
-            }).SingleAsync();
+            return await _context.Products
+                .Where(p => id == p.Id)
+                .Select(p => new Program.ProductViewModel()
+                {
+                    Id = p.Id,
+                    Name = p.Name,
+                    Price = p.Price,
+                    Supplier = p.Supplier.Name,
+                    SubCategory = p.SubCategory.Name,
+                    Category = p.SubCategory.Category.name,
+                    Description = p.Description,
+                    Stock = p.Stock,
+                    Weight = p.Weight
+                })
+                .SingleAsync();
         }
         catch (Exception e)
         {
@@ -56,25 +59,7 @@ public class ProductService
     
     public async Task<int> AddProduct(Program.CreateProductCommand cmd)
     {
-        var creationDate = DateTime.UtcNow;
-        var product = new Product()
-        {
-            Name = cmd.Name,
-            Price = cmd.Price,
-            CreatedDate = creationDate,
-            UpdatedDate = creationDate,
-            Description = cmd.Description,
-            Stock = cmd.Stock,
-            Weight = cmd.Weight,
-            SubCategory = _context.SubCategories
-                .Where(subCat => subCat.Name.Trim().ToLower() == cmd.SubCategory.Trim().ToLower())
-                .SingleOrDefaultAsync()
-                .Result,
-            Supplier = _context.Suppliers
-                .Where(supplier => supplier.Name.Trim().ToLower() == cmd.Supplier.Trim().ToLower())
-                .SingleOrDefaultAsync()
-                .Result,
-        };
+        var product = BindToProduct(cmd);
 
         _context.Add(product);
         await _context.SaveChangesAsync();
@@ -109,6 +94,26 @@ public class ProductService
             .SingleOrDefaultAsync()
             .Result;
     }
+
+
+    private Product BindToProduct(Program.CreateProductCommand cmd) => new Product()
+    {
+        Name = cmd.Name,
+        Price = cmd.Price,
+        CreatedDate = DateTime.UtcNow,
+        UpdatedDate = DateTime.UtcNow,
+        Description = cmd.Description,
+        Stock = cmd.Stock,
+        Weight = cmd.Weight,
+        SubCategory = _context.SubCategories
+            .Where(subCat => subCat.Name.Trim().ToLower() == cmd.SubCategory.Trim().ToLower())
+            .SingleOrDefaultAsync()
+            .Result,
+        Supplier = _context.Suppliers
+            .Where(supplier => supplier.Name.Trim().ToLower() == cmd.Supplier.Trim().ToLower())
+            .SingleOrDefaultAsync()
+            .Result,
+    };
 
     public async Task DeleteProduct(int id)
     {

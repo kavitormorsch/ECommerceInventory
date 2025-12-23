@@ -1,9 +1,6 @@
-using System.Net;
-using System.Reflection;
 using ECommerceInventory.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerUI;
 
@@ -16,8 +13,8 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
         var connString = builder.Configuration.GetConnectionString("DefaultConnection");
         builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connString));
-        var ipAddress = Dns.GetHostAddresses(Dns.GetHostName()).FirstOrDefault().ToString();
         
+        //Swagger
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(swaggerOptions =>
         {
@@ -42,10 +39,10 @@ public class Program
             });
         });
         builder.Services.AddOpenApi();
-
+        
+        //Authentication and Authorization
         builder.Services.AddAuthentication()
             .AddJwtBearer();
-        
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy("admin_privileges", policy => policy
                 .RequireRole("admin")
@@ -60,7 +57,6 @@ public class Program
         var app = builder.Build();
 
         app.UseSwagger();
-        
         app.UseSwaggerUI(options =>
         {
             options.SupportedSubmitMethods(SubmitMethod.Get, SubmitMethod.Post, SubmitMethod.Put, SubmitMethod.Patch, SubmitMethod.Delete);
@@ -79,7 +75,6 @@ public class Program
         })
         .WithTags("Product")
         .WithSummary("Fetches all the products in the database.");
-        
         
         productRoute.MapGet("/get/{id:int}", 
                 [ProducesResponseType(typeof(ProductViewModel), StatusCodes.Status200OK)]
@@ -106,6 +101,7 @@ public class Program
         })
             .WithTags("Product")
             .WithSummary("Adds a product to the database.")
+            .WithDescription("Requires user permissions to make this request.")
             .RequireAuthorization("user_privileges");
 
         productRoute.MapPatch("/update/", 
@@ -125,6 +121,7 @@ public class Program
         })
             .WithTags("Product")
             .WithSummary("Updates a product's fields on the provided ID.")
+            .WithDescription("Requires user permissions to make this request.")
             .RequireAuthorization("user_privileges");
         
         productRoute.MapDelete("/delete/{id:int}", 
@@ -183,6 +180,7 @@ public class Program
                 })
             .WithTags("Supplier")
             .WithSummary("Adds a supplier to the database.")
+            .WithDescription("Requires user permissions to make this request.")
             .RequireAuthorization("user_privileges");
         
         supplierRoute.MapPatch("/update/", 
@@ -202,6 +200,7 @@ public class Program
                 })
             .WithTags("Supplier")
             .WithSummary("Updates a product's fields on the provided ID.")
+            .WithDescription("Requires user permissions to make this request.")
             .RequireAuthorization("user_privileges");
         
         supplierRoute.MapDelete("/delete/{id:int}", 

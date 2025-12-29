@@ -10,11 +10,11 @@
     ports:
       - "8000:8000"
     entrypoint:
-      bash -c "./efbundle --connection ${CONNECTION_STRING}
+      bash -c "./efbundle;
       echo ' ';
       cat meu_token.txt;
       echo ' ';
-      dotnet ECommerceInventory.dll;"
+      dotnet ECommerceInventory.dll"
 
   postgres:
     image: "postgres:18.1"
@@ -25,10 +25,6 @@
       - POSTGRES_DB=${POSTGRES_DB}
     ports:
       - "5432:5432"
-    volumes:
-      - ./sql-scripts:/home/scripts
-    post_start:
-      - command: psql -U admin -w -f /home/scripts/Categories.sql -d EcommerceInventory
-      - command: psql -U admin -w -f /home/scripts/SubCategories.sql -d EcommerceInventory
+
         
     

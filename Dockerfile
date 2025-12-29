@@ -9,6 +9,7 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["ECommerceInventory.csproj", "./"]
 RUN dotnet restore "ECommerceInventory.csproj"
+COPY ["appsettings.json", "./"]
 COPY ["appsettings.Development.json", "./"]
 COPY . .
 RUN dotnet user-jwts create --name UserAdmin --scope "product_deletion" --role "admin" --role "user" --scope "basic_permissions" > /src/meu_token.txt
@@ -22,9 +23,9 @@ RUN dotnet publish "./ECommerceInventory.csproj" -c $BUILD_CONFIGURATION -o /app
 FROM base AS final
 WORKDIR /app
 COPY ["efbundle", "./"]
+COPY --from=publish /src/appsettings.json .
+COPY --from=publish /src/appsettings.Development.json .
 COPY --from=publish --chown=$APP_UID /app/publish .
-COPY --from=build --chown=$APP_UID /src/appsettings.Development.json .
-COPY --from=build --chown=$APP_UID /src/appsettings.json .
 COPY --from=build --chown=$APP_UID /root/.microsoft /home/app/.microsoft
 COPY --from=build --chown=$APP_UID /src/meu_token.txt .
 

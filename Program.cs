@@ -8,11 +8,14 @@ namespace ECommerceInventory;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
         var connString = builder.Configuration.GetConnectionString("DefaultConnection");
-        builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connString));
+        builder.Services.AddDbContext<AppDbContext>(options =>
+        {
+            options.UseNpgsql(connString);
+        });
         
         //Swagger
         builder.Services.AddEndpointsApiExplorer();
@@ -62,6 +65,10 @@ public class Program
             options.SupportedSubmitMethods(SubmitMethod.Get, SubmitMethod.Post, SubmitMethod.Put, SubmitMethod.Patch, SubmitMethod.Delete);
         });
         
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        
         var productRoute = app.MapGroup("product");
         var supplierRoute = app.MapGroup("supplier");
         
@@ -101,7 +108,7 @@ public class Program
         })
             .WithTags("Product")
             .WithSummary("Adds a product to the database.")
-            .WithDescription("Requires user permissions to make this request.")
+            .WithDescription("Product needs a supplier, ensure one is made before trying to send a POST for product, requires user permissions to make this request.")
             .RequireAuthorization("user_privileges");
 
         productRoute.MapPatch("/update/", 
@@ -176,7 +183,7 @@ public class Program
                 {
                     var supplierId = await service.AddSupplier(cmd);
 
-                    return Results.CreatedAtRoute("get-supplier", new{ id = supplierId}, $"The product was successfully created with the ID: {supplierId}");
+                    return Results.CreatedAtRoute("get-supplier", new{ id = supplierId}, $"The supplier was successfully created with the ID: {supplierId}");
                 })
             .WithTags("Supplier")
             .WithSummary("Adds a supplier to the database.")
@@ -222,8 +229,8 @@ public class Program
             .WithSummary("Deletes a supplier matching the provided ID.")
             .WithDescription("Requires admin permissions to make this request.")
             .RequireAuthorization("admin_privileges");
-        
-        
+
+        Console.WriteLine(connString);
         app.Run();
     }
 
@@ -266,6 +273,16 @@ public class Program
     }
 
     public class SupplierViewModel : Supplier;
-
+    
+    private static Category CreateCategory(string name) => new Category
+    {
+        name = name,
+    };
+    
+    private static SubCategory CreateSubCategory(string name, Category category) => new SubCategory
+    {
+        Name = name,
+        Category = category
+    };
 
 }
